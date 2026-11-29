@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { useCurrentUser } from "@/components/layout/AppShell";
 import { formatCurrency } from "@/lib/utilities/money";
 import {
   AddExpenseModal,
@@ -43,7 +44,8 @@ interface RecurringItem {
 }
 
 export default function ExpensesPage() {
-  const [userId, setUserId] = useState("");
+  const currentUser = useCurrentUser();
+  const userId = currentUser?.id || "";
   const [expenses, setExpenses] = useState<ExpenseRow[]>([]);
   const [recurring, setRecurring] = useState<RecurringItem[]>([]);
   const [groups, setGroups] = useState<{ id: string; name: string }[]>([]);
@@ -65,8 +67,7 @@ export default function ExpensesPage() {
   );
 
   const loadData = useCallback(async () => {
-    const [meRes, expRes, recRes, grpRes, frRes] = await Promise.all([
-      fetch("/api/auth/me"),
+    const [expRes, recRes, grpRes, frRes] = await Promise.all([
       fetch(
         filterCategory
           ? `/api/expenses?category=${encodeURIComponent(filterCategory)}`
@@ -77,10 +78,6 @@ export default function ExpensesPage() {
       fetch("/api/friends"),
     ]);
 
-    if (meRes.ok) {
-      const me = await meRes.json();
-      setUserId(me.user.id);
-    }
     if (expRes.ok) {
       const d = await expRes.json();
       setExpenses(d.expenses || []);

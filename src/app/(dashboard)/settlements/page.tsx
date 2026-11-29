@@ -6,6 +6,7 @@ import { ArrowRight, Check, Trash2, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useCurrentUser } from "@/components/layout/AppShell";
 import { formatCurrency } from "@/lib/utilities/money";
 import {
   SettleUpModal,
@@ -37,21 +38,17 @@ interface SettlementHistoryItem {
 }
 
 export default function SettlementsPage() {
-  const [userId, setUserId] = useState("");
+  const currentUser = useCurrentUser();
+  const userId = currentUser?.id || "";
   const [instructions, setInstructions] = useState<PendingInstruction[]>([]);
   const [history, setHistory] = useState<SettlementHistoryItem[]>([]);
   const [settlePrefill, setSettlePrefill] = useState<SettlementPrefill | null>(null);
 
   const loadData = useCallback(async () => {
-    const [meRes, balRes, setRes] = await Promise.all([
-      fetch("/api/auth/me"),
+    const [balRes, setRes] = await Promise.all([
       fetch("/api/balances"),
       fetch("/api/settlements"),
     ]);
-    if (meRes.ok) {
-      const me = await meRes.json();
-      setUserId(me.user.id);
-    }
 
     if (balRes.ok) {
       const b = await balRes.json();

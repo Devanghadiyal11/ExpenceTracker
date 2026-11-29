@@ -162,30 +162,16 @@ export default function PersonalFinancePage() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [sumRes, mIncRes, allIncRes, peRes, hhRes] = await Promise.all([
-        fetch(`/api/finance/summary?month=${selectedMonth}`),
-        fetch(`/api/finance/incomes?month=${selectedMonth}`),
-        fetch("/api/finance/incomes"),
-        fetch(`/api/finance/personal-expenses?month=${selectedMonth}`),
-        fetch("/api/groups?moduleType=MONTHLY"),
-      ]);
-
-      if (sumRes.ok) setSummary(await sumRes.json());
-      if (mIncRes.ok) {
-        const d = await mIncRes.json();
-        setMonthIncomes(d.incomes || []);
-      }
-      if (allIncRes.ok) {
-        const d = await allIncRes.json();
-        setAllIncomes(d.incomes || []);
-      }
-      if (peRes.ok) {
-        const d = await peRes.json();
+      const res = await fetch(
+        `/api/finance/summary?month=${selectedMonth}&includeDetails=true`
+      );
+      if (res.ok) {
+        const d = await res.json();
+        setSummary(d.summary || null);
+        setMonthIncomes(d.monthIncomes || []);
+        setAllIncomes(d.allIncomes || []);
         setPersonalExps(d.personalExpenses || []);
-      }
-      if (hhRes.ok) {
-        const d = await hhRes.json();
-        setHouseholds(d.groups || []);
+        setHouseholds(d.households || []);
       }
     } finally {
       setLoading(false);

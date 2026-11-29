@@ -47,6 +47,12 @@ const MOBILE_TABS = [
   { href: "/households", label: "Bills", icon: FileText },
 ];
 
+const UserContext = React.createContext<SafeUser | null>(null);
+
+export function useCurrentUser() {
+  return React.useContext(UserContext);
+}
+
 export function AppShell({
   user,
   children,
@@ -85,7 +91,8 @@ export function AppShell({
   };
 
   return (
-    <div className="min-h-screen flex bg-[var(--background)]">
+    <UserContext.Provider value={user}>
+      <div className="min-h-screen flex bg-[var(--background)]">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-[var(--border)] bg-[var(--card)]">
         <div className="flex h-16 items-center gap-2.5 px-5 border-b border-[var(--border)]">
@@ -295,5 +302,6 @@ export function AppShell({
         </button>
       </nav>
     </div>
+    </UserContext.Provider>
   );
 }

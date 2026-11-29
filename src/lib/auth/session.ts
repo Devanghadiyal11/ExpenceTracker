@@ -96,17 +96,34 @@ export async function getCurrentUser(): Promise<SafeUser | null> {
   if (!rawToken) return null;
 
   const db = await getDb();
-  const { sessions, users } = getCollections(db);
+  const { sessions } = getCollections(db);
   const tokenHash = hashSessionToken(rawToken);
 
-  const session = await sessions.findOne({
-    tokenHash,
-    expiresAt: { $gt: new Date() },
-  });
-  if (!session) return null;
+  const joined = await sessions
+    .aggregate<{ user: UserDoc }>([
+      {
+        $match: {
+          tokenHash,
+          expiresAt: { $gt: new Date() },
+        },
+      },
+      { $limit: 1 },
+      {
+        $lookup: {
+          from: "users",
+          localField: "userId",
+          foreignField: "_id",
+          as: "user",
+        },
+      },
+      { $unwind: "$user" },
+      { $match: { "user.isActive": true } },
+      { $project: { _id: 0, user: 1 } },
+    ])
+    .toArray();
 
-  const user = await users.findOne({ _id: session.userId });
-  if (!user || !user.isActive) return null;
+  const user = joined[0]?.user;
+  if (!user) return null;
 
   return toSafeUser(user);
 }

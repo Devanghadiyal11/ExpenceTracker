@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { useCurrentUser } from "@/components/layout/AppShell";
 import { formatCurrency } from "@/lib/utilities/money";
 import { AddExpenseModal } from "@/components/expenses/AddExpenseModal";
 import {
@@ -37,9 +38,10 @@ interface FriendIdMatch {
 }
 
 export default function FriendsPage() {
-  const [userId, setUserId] = useState("");
-  const [myFriendId, setMyFriendId] = useState("");
-  const [userName, setUserName] = useState("");
+  const currentUser = useCurrentUser();
+  const userId = currentUser?.id || "";
+  const myFriendId = currentUser?.friendId || "";
+  const userName = currentUser?.fullName || "";
   const [friends, setFriends] = useState<Friend[]>([]);
   const [incoming, setIncoming] = useState<PendingReq[]>([]);
   const [outgoing, setOutgoing] = useState<PendingReq[]>([]);
@@ -54,30 +56,13 @@ export default function FriendsPage() {
   const [settlePrefill, setSettlePrefill] = useState<SettlementPrefill | null>(null);
 
   const loadFriends = useCallback(async () => {
-    const [meRes, frRes, balRes] = await Promise.all([
-      fetch("/api/auth/me"),
-      fetch("/api/friends"),
-      fetch("/api/balances"),
-    ]);
-    if (meRes.ok) {
-      const me = await meRes.json();
-      setUserId(me.user.id);
-      setMyFriendId(me.user.friendId || "");
-      setUserName(me.user.fullName);
-    }
+    const frRes = await fetch("/api/friends?includeDirectBalances=true");
     if (frRes.ok) {
       const d = await frRes.json();
       setFriends(d.friends || []);
       setIncoming(d.incomingRequests || []);
       setOutgoing(d.outgoingRequests || []);
-    }
-    if (balRes.ok) {
-      const b = await balRes.json();
-      const map: Record<string, number> = {};
-      for (const item of b.directFriendBalances || []) {
-        map[item.friendId] = item.netBalancePaise;
-      }
-      setDirectBalances(map);
+      setDirectBalances(d.directBalances || {});
     }
   }, []);
 
