@@ -154,6 +154,41 @@ export async function getUserFinancialOverview(db: Db, userId: ObjectId) {
       ? await groups.find({ _id: { $in: groupIds } }).toArray()
       : [];
 
+  // Batch-fetch all group expenses, settlements, members, and users in parallel (eliminates N+1 queries)
+  const [allGroupExps, allGroupSetts, allGroupMembers] =
+    groupIds.length > 0
+      ? await Promise.all([
+          expenses
+            .find({ groupId: { $in: groupIds }, status: "active" })
+            .toArray(),
+          settlements
+            .find({ groupId: { $in: groupIds }, status: "completed" })
+            .toArray(),
+          groupMembers.find({ groupId: { $in: groupIds } }).toArray(),
+        ])
+      : [[], [], []];
+
+  const allUserIdsSet = new Set<string>([userIdStr]);
+  for (const m of allGroupMembers) allUserIdsSet.add(m.userId.toHexString());
+  for (const e of allGroupExps) {
+    e.paidBy.forEach((p) => allUserIdsSet.add(p.userId.toHexString()));
+    e.participants.forEach((p) => allUserIdsSet.add(p.userId.toHexString()));
+  }
+  for (const s of allGroupSetts) {
+    allUserIdsSet.add(s.fromUserId.toHexString());
+    allUserIdsSet.add(s.toUserId.toHexString());
+  }
+
+  const allUserDocs = await users
+    .find(
+      { _id: { $in: Array.from(allUserIdsSet).map((id) => new ObjectId(id)) } },
+      { projection: { fullName: 1 } }
+    )
+    .toArray();
+  const allNameMap = new Map(
+    allUserDocs.map((u) => [u._id.toHexString(), u.fullName])
+  );
+
   let totalExpensesPaise = 0;
   let totalPaidPaise = 0;
   let totalSharePaise = 0;
@@ -171,14 +206,44 @@ export async function getUserFinancialOverview(db: Db, userId: ObjectId) {
   }[] = [];
 
   for (const g of groupDocs) {
-    const summary = await getGroupBalancesAndInstructions(
-      db,
-      g._id.toHexString(),
-      userIdStr
+    const gIdStr = g._id.toHexString();
+    const gExps = allGroupExps.filter((e) => e.groupId?.equals(g._id));
+    const gSetts = allGroupSetts.filter((s) => s.groupId?.equals(g._id));
+    const gMembers = allGroupMembers.filter(
+      (m) => m.groupId.equals(g._id) && m.status === "active"
     );
-    const myBal = summary.balances.find((b) => b.userId === userIdStr);
+
+    const balances = calculateMemberBalances(
+      gExps.map((e) => ({
+        paidBy: e.paidBy.map((p) => ({
+          userId: p.userId.toHexString(),
+          amountPaise: p.amountPaise,
+        })),
+        participants: e.participants.map((p) => ({
+          userId: p.userId.toHexString(),
+          sharePaise: p.sharePaise,
+        })),
+        status: e.status,
+      })),
+      gSetts.map((s) => ({
+        fromUserId: s.fromUserId.toHexString(),
+        toUserId: s.toUserId.toHexString(),
+        amountPaise: s.amountPaise,
+        status: s.status,
+      })),
+      allNameMap,
+      gMembers.map((m) => m.userId.toHexString())
+    );
+
+    const instructions = generateSettlementInstructions(balances, allNameMap);
+    const totalGroupExpensePaise = gExps.reduce(
+      (s, e) => s + e.totalAmountPaise,
+      0
+    );
+    const myBal = balances.find((b) => b.userId === userIdStr);
     const net = myBal?.netBalancePaise ?? 0;
-    totalExpensesPaise += summary.totalGroupExpensePaise;
+
+    totalExpensesPaise += totalGroupExpensePaise;
     totalPaidPaise += myBal?.totalPaidPaise ?? 0;
     totalSharePaise += myBal?.totalSharePaise ?? 0;
 
@@ -186,13 +251,13 @@ export async function getUserFinancialOverview(db: Db, userId: ObjectId) {
     else if (net < 0) totalYouOwePaise += -net;
 
     groupSummaries.push({
-      groupId: g._id.toHexString(),
+      groupId: gIdStr,
       groupName: g.name,
       groupType: g.groupType,
       status: g.status,
-      totalExpensePaise: summary.totalGroupExpensePaise,
+      totalExpensePaise: totalGroupExpensePaise,
       myNetBalancePaise: net,
-      instructions: summary.instructions,
+      instructions,
     });
   }
 

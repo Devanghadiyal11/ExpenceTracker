@@ -301,79 +301,27 @@ export function HouseholdDashboard({ groupId }: { groupId: string }) {
 
   const loadAll = useCallback(async () => {
     try {
-      const prevYm = shiftMonth(selectedMonth, -1);
-      const [
-        meRes,
-        grpRes,
-        expRes,
-        prevExpRes,
-        setRes,
-        recRes,
-        depRes,
-        frRes,
-        actRes,
-        shIncRes,
-      ] = await Promise.all([
-        fetch("/api/auth/me"),
-        fetch(`/api/groups/${groupId}`),
-        fetch(`/api/expenses?groupId=${groupId}&month=${selectedMonth}`),
-        fetch(`/api/expenses?groupId=${groupId}&month=${prevYm}`),
-        fetch(`/api/settlements?groupId=${groupId}`),
-        fetch(`/api/recurring?groupId=${groupId}`),
-        fetch(`/api/deposits?groupId=${groupId}`),
-        fetch("/api/friends"),
-        fetch(`/api/groups/${groupId}/activity`),
-        fetch(`/api/groups/${groupId}/shared-income?month=${selectedMonth}`),
-      ]);
-
-      if (meRes.ok) {
-        const me = await meRes.json();
-        setUserId(me.user.id);
-      }
-      if (grpRes.ok) {
-        const gData = await grpRes.json();
-        setGroup(gData.group);
-        setEditName(gData.group.name || "");
-        setEditAddress(gData.group.address || "");
-        setEditStartDay(String(gData.group.monthlyStartDay || 1));
-        setBalances(gData.balances || []);
-        setInstructions(gData.instructions || []);
-      }
-      if (expRes.ok) {
-        const eData = await expRes.json();
-        setExpenses(eData.expenses || []);
-      }
-      if (prevExpRes.ok) {
-        const peData = await prevExpRes.json();
-        const prevList: ExpenseRow[] = peData.expenses || [];
-        setPrevMonthTotalPaise(
-          prevList.reduce((s, e) => s + e.totalAmountPaise, 0)
-        );
-      }
-      if (setRes.ok) {
-        const sData = await setRes.json();
-        setSettlements(sData.settlements || []);
-      }
-      if (recRes.ok) {
-        const rData = await recRes.json();
-        setRecurring(rData.recurringExpenses || []);
-      }
-      if (depRes.ok) {
-        const dData = await depRes.json();
-        setDeposits(dData.deposits || []);
-      }
-      if (frRes.ok) {
-        const fData = await frRes.json();
-        setFriends(fData.friends || []);
-      }
-      if (actRes.ok) {
-        const aData = await actRes.json();
-        setActivity(aData.activity || []);
-        setDisputes(aData.disputes || []);
-      }
-      if (shIncRes.ok) {
-        const siData = await shIncRes.json();
-        setSharedIncomes(siData.sharedIncomes || []);
+      const res = await fetch(
+        `/api/groups/${groupId}/workspace?month=${selectedMonth}`
+      );
+      if (res.ok) {
+        const d = await res.json();
+        setUserId(d.user?.id || "");
+        setGroup(d.group || null);
+        setEditName(d.group?.name || "");
+        setEditAddress(d.group?.address || "");
+        setEditStartDay(String(d.group?.monthlyStartDay || 1));
+        setBalances(d.balances || []);
+        setInstructions(d.instructions || []);
+        setExpenses(d.expenses || []);
+        setPrevMonthTotalPaise(d.prevMonthTotalPaise || 0);
+        setSettlements(d.settlements || []);
+        setRecurring(d.recurringExpenses || []);
+        setDeposits(d.deposits || []);
+        setFriends(d.friends || []);
+        setActivity(d.activity || []);
+        setDisputes(d.disputes || []);
+        setSharedIncomes(d.sharedIncomes || []);
       }
     } finally {
       setLoading(false);

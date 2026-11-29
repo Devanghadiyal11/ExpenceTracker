@@ -73,38 +73,18 @@ export default function DashboardPage() {
 
   const loadData = useCallback(async () => {
     try {
-      const [meRes, balRes, grpRes, invRes, expRes, frRes] = await Promise.all([
-        fetch("/api/auth/me"),
-        fetch("/api/balances"),
-        fetch("/api/groups"),
-        fetch("/api/groups/invitations"),
-        fetch("/api/expenses"),
-        fetch("/api/friends"),
-      ]);
-
-      if (meRes.ok) {
-        const me = await meRes.json();
-        setUserId(me.user.id);
-        setFriendId(me.user.friendId || "");
-      }
-      if (balRes.ok) setOverview(await balRes.json());
-      if (grpRes.ok) {
-        const g = await grpRes.json();
-        const all: GroupItem[] = g.groups || [];
+      const res = await fetch("/api/dashboard");
+      if (res.ok) {
+        const data = await res.json();
+        setUserId(data.user?.id || "");
+        setFriendId(data.user?.friendId || "");
+        setOverview(data.overview || null);
+        const all: GroupItem[] = data.groups || [];
         setPlans(all.filter((x) => x.moduleType !== "MONTHLY"));
         setHouseholds(all.filter((x) => x.moduleType === "MONTHLY"));
-      }
-      if (invRes.ok) {
-        const inv = await invRes.json();
-        setInvitations(inv.invitations || []);
-      }
-      if (expRes.ok) {
-        const d = await expRes.json();
-        setRecentExpenses((d.expenses || []).slice(0, 6));
-      }
-      if (frRes.ok) {
-        const f = await frRes.json();
-        setFriends(f.friends || []);
+        setInvitations(data.invitations || []);
+        setRecentExpenses(data.recentExpenses || []);
+        setFriends(data.friends || []);
       }
     } finally {
       setLoading(false);
