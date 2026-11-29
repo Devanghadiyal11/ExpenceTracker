@@ -29,20 +29,20 @@ export function Modal({
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4 backdrop-blur-xs">
       <div
-        className={`w-full ${maxWidth} max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-xl`}
+        className={`w-full ${maxWidth} max-h-[94dvh] sm:max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-xl`}
       >
-        <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
-          <h2 className="text-lg font-semibold">{title}</h2>
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border)] bg-[var(--card)] px-4 sm:px-5 py-3.5">
+          <h2 className="text-base sm:text-lg font-semibold truncate pr-2">{title}</h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-[var(--muted-foreground)] hover:bg-[var(--muted)]"
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--muted)]"
             aria-label="Close modal"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className="p-4 sm:p-5 pb-6 sm:pb-5">{children}</div>
       </div>
     </div>
   );

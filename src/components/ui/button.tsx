@@ -17,10 +17,10 @@ const buttonVariants = cva(
         ghost: "hover:bg-[var(--muted)] text-[var(--foreground)]",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-8 rounded-md px-3 text-xs",
-        lg: "h-11 rounded-lg px-6 text-base",
-        icon: "h-9 w-9",
+        default: "min-h-[44px] px-4 py-2",
+        sm: "min-h-[40px] rounded-md px-3 text-xs",
+        lg: "min-h-[48px] rounded-lg px-6 text-base",
+        icon: "h-11 w-11",
       },
     },
     defaultVariants: {

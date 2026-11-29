@@ -376,6 +376,7 @@ export function AddExpenseModal({
             <label className="block text-sm font-medium mb-1">Total Amount (₹) *</label>
             <Input
               type="number"
+              inputMode="decimal"
               step="0.01"
               min="0.01"
               placeholder="e.g. 2000"
@@ -474,6 +475,7 @@ export function AddExpenseModal({
               </Select>
               <Input
                 type="number"
+                inputMode="decimal"
                 step="0.01"
                 min="0.01"
                 placeholder="Amount (₹)"
@@ -542,6 +544,7 @@ export function AddExpenseModal({
                   {checked && splitType !== "equal" && (
                     <Input
                       type="number"
+                      inputMode="decimal"
                       step="0.01"
                       min="0"
                       placeholder={splitType === "percentage" ? "%" : "₹"}
@@ -552,7 +555,7 @@ export function AddExpenseModal({
                           [m.userId]: e.target.value,
                         }))
                       }
-                      className="w-28 h-8 text-xs"
+                      className="w-28 min-h-[40px] text-sm"
                     />
                   )}
                 </div>
@@ -587,11 +590,11 @@ export function AddExpenseModal({
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 pt-2">
-          <Button type="button" variant="outline" onClick={onClose}>
+        <div className="sticky bottom-0 bg-[var(--card)] pt-3 pb-1 border-t border-[var(--border)] flex justify-end gap-2">
+          <Button type="button" variant="outline" onClick={onClose} className="flex-1 sm:flex-none">
             Cancel
           </Button>
-          <Button type="submit" disabled={submitting}>
+          <Button type="submit" disabled={submitting} className="flex-1 sm:flex-none">
             {submitting ? "Saving..." : "Save Expense"}
           </Button>
         </div>

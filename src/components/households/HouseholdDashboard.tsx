@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -12,8 +13,16 @@ import {
   LinearScale,
   Tooltip,
 } from "chart.js";
-import { Bar, Doughnut } from "react-chartjs-2";
 import jsPDF from "jspdf";
+
+const Doughnut = dynamic(
+  () => import("react-chartjs-2").then((m) => m.Doughnut),
+  { ssr: false, loading: () => <Skeleton className="h-52 w-full" /> }
+);
+const Bar = dynamic(() => import("react-chartjs-2").then((m) => m.Bar), {
+  ssr: false,
+  loading: () => <Skeleton className="h-52 w-full" />,
+});
 import autoTable from "jspdf-autotable";
 import {
   AlertTriangle,
@@ -972,54 +981,54 @@ export function HouseholdDashboard({ groupId }: { groupId: string }) {
       {/* TAB 1: OVERVIEW */}
       {activeTab === "overview" && (
         <div className="space-y-6">
-          {/* 3. Financial Summary Cards */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {/* 3. Financial Summary Cards (2-col on mobile, 4-col on desktop) */}
+          <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
             <Card className="border-l-4 border-l-[#2563EB]">
-              <CardContent className="p-4">
+              <CardContent className="p-3.5 sm:p-4">
                 <p className="text-xs text-[var(--muted-foreground)]">
-                  Total Expenses ({formatMonthLabel(selectedMonth)})
+                  Total ({formatMonthLabel(selectedMonth)})
                 </p>
-                <p className="mt-1.5 text-2xl font-bold">
+                <p className="mt-1 text-lg sm:text-2xl font-bold">
                   {formatCurrency(monthTotalPaise)}
                 </p>
-                <p className="text-[11px] text-[var(--muted-foreground)] mt-1">
+                <p className="text-[11px] text-[var(--muted-foreground)] mt-0.5">
                   {expenses.length} expense{expenses.length === 1 ? "" : "s"}
                 </p>
               </CardContent>
             </Card>
             <Card>
-              <CardContent className="p-4">
+              <CardContent className="p-3.5 sm:p-4">
                 <p className="text-xs text-[var(--muted-foreground)]">
-                  Your Paid (This Month)
+                  Your Paid (Month)
                 </p>
-                <p className="mt-1.5 text-2xl font-bold text-[#16A34A]">
+                <p className="mt-1 text-lg sm:text-2xl font-bold text-[#16A34A]">
                   {formatCurrency(myMonthPaidPaise)}
                 </p>
-                <p className="text-[11px] text-[var(--muted-foreground)] mt-1">
-                  Your actual contribution
+                <p className="text-[11px] text-[var(--muted-foreground)] mt-0.5">
+                  Contribution
                 </p>
               </CardContent>
             </Card>
             <Card>
-              <CardContent className="p-4">
+              <CardContent className="p-3.5 sm:p-4">
                 <p className="text-xs text-[var(--muted-foreground)]">
-                  Your Share (This Month)
+                  Your Share (Month)
                 </p>
-                <p className="mt-1.5 text-2xl font-bold">
+                <p className="mt-1 text-lg sm:text-2xl font-bold">
                   {formatCurrency(myMonthSharePaise)}
                 </p>
-                <p className="text-[11px] text-[var(--muted-foreground)] mt-1">
-                  Your portion of bills
+                <p className="text-[11px] text-[var(--muted-foreground)] mt-0.5">
+                  Portion of bills
                 </p>
               </CardContent>
             </Card>
             <Card>
-              <CardContent className="p-4">
+              <CardContent className="p-3.5 sm:p-4">
                 <p className="text-xs text-[var(--muted-foreground)]">
-                  Your Overall Net Balance
+                  Overall Net Balance
                 </p>
                 <p
-                  className={`mt-1.5 text-2xl font-bold ${
+                  className={`mt-1 text-lg sm:text-2xl font-bold ${
                     myOverallNetPaise > 0
                       ? "text-[#16A34A]"
                       : myOverallNetPaise < 0
@@ -1031,24 +1040,48 @@ export function HouseholdDashboard({ groupId }: { groupId: string }) {
                     ? `+${formatCurrency(myOverallNetPaise)}`
                     : formatCurrency(myOverallNetPaise)}
                 </p>
-                <p className="text-[11px] text-[var(--muted-foreground)] mt-1">
-                  Includes prior unpaid balances
+                <p className="text-[11px] text-[var(--muted-foreground)] mt-0.5">
+                  All-time outstanding
                 </p>
               </CardContent>
             </Card>
           </div>
 
-          {/* 7. Category & Member Charts */}
+          {/* 7. Category & Member Charts (Lazy-loaded + Numerical Summaries) */}
           <div className="grid gap-6 lg:grid-cols-2">
             <Card>
               <CardHeader>
                 <CardTitle>Category-wise Breakdown ({selectedMonth})</CardTitle>
               </CardHeader>
-              <CardContent className="max-h-72 flex items-center justify-center">
+              <CardContent className="space-y-4">
                 {catMap.size > 0 ? (
-                  <Doughnut data={categoryChartData} />
+                  <>
+                    <div className="h-56 flex items-center justify-center">
+                      <Doughnut
+                        data={categoryChartData}
+                        options={{
+                          responsive: true,
+                          maintainAspectRatio: false,
+                          plugins: {
+                            legend: {
+                              position: "bottom",
+                              labels: { boxWidth: 12, font: { size: 11 } },
+                            },
+                          },
+                        }}
+                      />
+                    </div>
+                    <div className="divide-y divide-[var(--border)] text-xs pt-2 border-t border-[var(--border)]">
+                      {Array.from(catMap.entries()).map(([cat, amt]) => (
+                        <div key={cat} className="flex justify-between py-1.5">
+                          <span className="text-[var(--muted-foreground)]">{cat}</span>
+                          <span className="font-semibold">{formatCurrency(amt)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
                 ) : (
-                  <p className="py-10 text-sm text-[var(--muted-foreground)]">
+                  <p className="py-10 text-center text-sm text-[var(--muted-foreground)]">
                     No expenses in {formatMonthLabel(selectedMonth)}.
                   </p>
                 )}
@@ -1058,9 +1091,42 @@ export function HouseholdDashboard({ groupId }: { groupId: string }) {
               <CardHeader>
                 <CardTitle>Member Contributions ({selectedMonth})</CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-4">
                 {expenses.length > 0 ? (
-                  <Bar data={memberChartData} />
+                  <>
+                    <div className="h-56">
+                      <Bar
+                        data={memberChartData}
+                        options={{
+                          responsive: true,
+                          maintainAspectRatio: false,
+                          plugins: {
+                            legend: {
+                              position: "bottom",
+                              labels: { boxWidth: 12, font: { size: 11 } },
+                            },
+                          },
+                        }}
+                      />
+                    </div>
+                    <div className="divide-y divide-[var(--border)] text-xs pt-2 border-t border-[var(--border)]">
+                      {activeMembers.map((m) => (
+                        <div key={m.userId} className="flex justify-between py-1.5">
+                          <span className="font-medium">{m.fullName}</span>
+                          <span>
+                            Paid{" "}
+                            <strong className="text-[#16A34A]">
+                              {formatCurrency(memberMonthPaidMap.get(m.userId) ?? 0)}
+                            </strong>{" "}
+                            • Share{" "}
+                            <strong>
+                              {formatCurrency(memberMonthShareMap.get(m.userId) ?? 0)}
+                            </strong>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
                 ) : (
                   <p className="py-10 text-center text-sm text-[var(--muted-foreground)]">
                     No contributions recorded in {formatMonthLabel(selectedMonth)}.
@@ -1308,34 +1374,22 @@ export function HouseholdDashboard({ groupId }: { groupId: string }) {
             <CardHeader>
               <CardTitle>Member-wise Financial Summary (Overall)</CardTitle>
             </CardHeader>
-            <CardContent className="overflow-x-auto">
-              <table className="w-full min-w-[360px] text-sm">
-                <thead>
-                  <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--muted-foreground)]">
-                    <th className="pb-2">Roommate</th>
-                    <th className="pb-2 text-right">Paid</th>
-                    <th className="pb-2 text-right">Share</th>
-                    <th className="pb-2 text-right">Net Balance</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border)]">
-                  {balances.map((b) => (
-                    <tr
-                      key={b.userId}
-                      onClick={() => setInspectMemberId(b.userId)}
-                      className="cursor-pointer hover:bg-[var(--muted)]"
-                    >
-                      <td className="py-2.5 font-medium text-[#2563EB]">
+            <CardContent>
+              {/* Mobile Cards */}
+              <div className="space-y-2.5 md:hidden">
+                {balances.map((b) => (
+                  <button
+                    key={b.userId}
+                    type="button"
+                    onClick={() => setInspectMemberId(b.userId)}
+                    className="w-full text-left rounded-lg border border-[var(--border)] p-3 hover:bg-[var(--muted)]"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-sm text-[#2563EB]">
                         {b.fullName}
-                      </td>
-                      <td className="py-2.5 text-right">
-                        {formatCurrency(b.totalPaidPaise)}
-                      </td>
-                      <td className="py-2.5 text-right">
-                        {formatCurrency(b.totalSharePaise)}
-                      </td>
-                      <td
-                        className={`py-2.5 text-right font-semibold ${
+                      </span>
+                      <span
+                        className={`text-sm font-bold ${
                           b.netBalancePaise > 0
                             ? "text-[#16A34A]"
                             : b.netBalancePaise < 0
@@ -1348,12 +1402,64 @@ export function HouseholdDashboard({ groupId }: { groupId: string }) {
                           : b.netBalancePaise < 0
                           ? `Owes ${formatCurrency(-b.netBalancePaise)}`
                           : "Settled"}
-                      </td>
+                      </span>
+                    </div>
+                    <div className="mt-1.5 flex justify-between text-xs text-[var(--muted-foreground)]">
+                      <span>Paid: {formatCurrency(b.totalPaidPaise)}</span>
+                      <span>Share: {formatCurrency(b.totalSharePaise)}</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--muted-foreground)]">
+                      <th className="pb-2">Roommate</th>
+                      <th className="pb-2 text-right">Paid</th>
+                      <th className="pb-2 text-right">Share</th>
+                      <th className="pb-2 text-right">Net Balance</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className="mt-2 text-xs text-[var(--muted-foreground)]">
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]">
+                    {balances.map((b) => (
+                      <tr
+                        key={b.userId}
+                        onClick={() => setInspectMemberId(b.userId)}
+                        className="cursor-pointer hover:bg-[var(--muted)]"
+                      >
+                        <td className="py-2.5 font-medium text-[#2563EB]">
+                          {b.fullName}
+                        </td>
+                        <td className="py-2.5 text-right">
+                          {formatCurrency(b.totalPaidPaise)}
+                        </td>
+                        <td className="py-2.5 text-right">
+                          {formatCurrency(b.totalSharePaise)}
+                        </td>
+                        <td
+                          className={`py-2.5 text-right font-semibold ${
+                            b.netBalancePaise > 0
+                              ? "text-[#16A34A]"
+                              : b.netBalancePaise < 0
+                              ? "text-[#DC2626]"
+                              : ""
+                          }`}
+                        >
+                          {b.netBalancePaise > 0
+                            ? `Receives ${formatCurrency(b.netBalancePaise)}`
+                            : b.netBalancePaise < 0
+                            ? `Owes ${formatCurrency(-b.netBalancePaise)}`
+                            : "Settled"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-2.5 text-xs text-[var(--muted-foreground)]">
                 Tap any roommate to inspect their {formatMonthLabel(selectedMonth)}{" "}
                 transactions.
               </p>

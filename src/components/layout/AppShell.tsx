@@ -4,13 +4,17 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BarChart3,
   Bell,
-  CalendarRange,
+  FileText,
   Home,
   LayoutDashboard,
   LogOut,
   Menu,
+  MoreHorizontal,
   Plane,
+  Receipt,
+  Scale,
   Search,
   Settings,
   UserPlus,
@@ -24,17 +28,19 @@ const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/plans", label: "Temporary Plans", icon: Plane },
   { href: "/households", label: "Rent & Monthly", icon: Home },
+  { href: "/expenses", label: "Expenses", icon: Receipt },
+  { href: "/balances", label: "Balances", icon: Scale },
   { href: "/friends", label: "Friends", icon: UserPlus },
+  { href: "/reports", label: "Reports", icon: BarChart3 },
   { href: "/notifications", label: "Notifications", icon: Bell },
   { href: "/settings", label: "Profile / Settings", icon: Settings },
 ];
 
 const MOBILE_TABS = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
-  { href: "/plans", label: "Plans", icon: Plane },
-  { href: "/households", label: "Monthly", icon: CalendarRange },
-  { href: "/friends", label: "Friends", icon: UserPlus },
-  { href: "/settings", label: "Profile", icon: Settings },
+  { href: "/expenses", label: "Expenses", icon: Receipt },
+  { href: "/balances", label: "Balances", icon: Scale },
+  { href: "/households", label: "Bills", icon: FileText },
 ];
 
 export function AppShell({
@@ -135,7 +141,7 @@ export function AppShell({
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-w-0 pb-20 lg:pb-0">
+      <div className="flex-1 lg:pl-64 flex flex-col min-w-0 pb-24 lg:pb-6">
         {/* Top Bar */}
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[var(--border)] bg-[var(--card)]/95 px-4 lg:px-6 backdrop-blur-xs">
           <div className="flex items-center gap-3">
@@ -251,8 +257,8 @@ export function AppShell({
         </div>
       )}
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 lg:hidden flex items-center justify-around border-t border-[var(--border)] bg-[var(--card)] h-16 px-1">
+      {/* Mobile Bottom Navigation: Home, Expenses, Balances, Bills, More */}
+      <nav className="fixed bottom-0 inset-x-0 z-30 lg:hidden flex items-center justify-around border-t border-[var(--border)] bg-[var(--card)]/95 backdrop-blur-xs min-h-[60px] pb-[env(safe-area-inset-bottom)] px-1">
         {MOBILE_TABS.map((tab) => {
           const active =
             pathname === tab.href || pathname.startsWith(`${tab.href}/`);
@@ -262,7 +268,7 @@ export function AppShell({
               key={tab.href}
               href={tab.href}
               className={cn(
-                "flex flex-col items-center justify-center gap-0.5 px-2 py-1 text-[11px] font-medium",
+                "flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 px-2 py-1 text-[11px] font-medium",
                 active ? "text-[#2563EB]" : "text-[var(--muted-foreground)]"
               )}
             >
@@ -271,6 +277,18 @@ export function AppShell({
             </Link>
           );
         })}
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          className={cn(
+            "flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 px-2 py-1 text-[11px] font-medium",
+            mobileMenuOpen ? "text-[#2563EB]" : "text-[var(--muted-foreground)]"
+          )}
+          aria-label="More navigation options"
+        >
+          <MoreHorizontal className="h-5 w-5" />
+          <span>More</span>
+        </button>
       </nav>
     </div>
   );

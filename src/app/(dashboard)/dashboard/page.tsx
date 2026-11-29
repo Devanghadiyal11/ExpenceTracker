@@ -321,15 +321,15 @@ export default function DashboardPage() {
       </div>
 
       {/* Financial Summary */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between text-sm text-[var(--muted-foreground)]">
+      <div className="grid gap-3 grid-cols-2 lg:grid-cols-3">
+        <Card className="col-span-2 lg:col-span-1">
+          <CardContent className="p-4 sm:p-5">
+            <div className="flex items-center justify-between text-xs sm:text-sm text-[var(--muted-foreground)]">
               <span>Net Balance</span>
               <Wallet className="h-4 w-4 text-[#2563EB]" />
             </div>
             <p
-              className={`mt-2 text-2xl font-bold ${
+              className={`mt-1.5 text-xl sm:text-2xl font-bold ${
                 (overview?.netBalancePaise ?? 0) > 0
                   ? "text-[#16A34A]"
                   : (overview?.netBalancePaise ?? 0) < 0
@@ -343,24 +343,24 @@ export default function DashboardPage() {
         </Card>
 
         <Card>
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between text-sm text-[var(--muted-foreground)]">
+          <CardContent className="p-4 sm:p-5">
+            <div className="flex items-center justify-between text-xs sm:text-sm text-[var(--muted-foreground)]">
               <span>Others Owe You</span>
               <TrendingUp className="h-4 w-4 text-[#16A34A]" />
             </div>
-            <p className="mt-2 text-2xl font-bold text-[#16A34A]">
+            <p className="mt-1.5 text-lg sm:text-2xl font-bold text-[#16A34A]">
               {formatCurrency(overview?.totalOwedToYouPaise ?? 0)}
             </p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between text-sm text-[var(--muted-foreground)]">
+          <CardContent className="p-4 sm:p-5">
+            <div className="flex items-center justify-between text-xs sm:text-sm text-[var(--muted-foreground)]">
               <span>You Owe Others</span>
               <TrendingDown className="h-4 w-4 text-[#DC2626]" />
             </div>
-            <p className="mt-2 text-2xl font-bold text-[#DC2626]">
+            <p className="mt-1.5 text-lg sm:text-2xl font-bold text-[#DC2626]">
               {formatCurrency(overview?.totalYouOwePaise ?? 0)}
             </p>
           </CardContent>

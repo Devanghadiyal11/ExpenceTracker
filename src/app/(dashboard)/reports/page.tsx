@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   ArcElement,
   BarElement,
@@ -10,14 +11,23 @@ import {
   LinearScale,
   Tooltip,
 } from "chart.js";
-import { Bar, Pie } from "react-chartjs-2";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { Download, FileText } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency, paiseToRupeesString } from "@/lib/utilities/money";
+
+const Bar = dynamic(() => import("react-chartjs-2").then((m) => m.Bar), {
+  ssr: false,
+  loading: () => <Skeleton className="h-56 w-full" />,
+});
+const Pie = dynamic(() => import("react-chartjs-2").then((m) => m.Pie), {
+  ssr: false,
+  loading: () => <Skeleton className="h-56 w-full" />,
+});
 
 ChartJS.register(
   CategoryScale,

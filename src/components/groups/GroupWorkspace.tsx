@@ -910,28 +910,18 @@ export function GroupWorkspace({ groupId }: { groupId: string }) {
             <CardHeader>
               <CardTitle>Member Balances</CardTitle>
             </CardHeader>
-            <CardContent className="overflow-x-auto">
-              <table className="w-full min-w-[320px] text-sm">
-                <thead>
-                  <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--muted-foreground)]">
-                    <th className="pb-2">Member</th>
-                    <th className="pb-2 text-right">Paid</th>
-                    <th className="pb-2 text-right">Share</th>
-                    <th className="pb-2 text-right">Net</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border)]">
-                  {balances.map((b) => (
-                    <tr key={b.userId}>
-                      <td className="py-2.5 font-medium">{b.fullName}</td>
-                      <td className="py-2.5 text-right">
-                        {formatCurrency(b.totalPaidPaise)}
-                      </td>
-                      <td className="py-2.5 text-right">
-                        {formatCurrency(b.totalSharePaise)}
-                      </td>
-                      <td
-                        className={`py-2.5 text-right font-semibold ${
+            <CardContent>
+              {/* Mobile Cards */}
+              <div className="space-y-2.5 md:hidden">
+                {balances.map((b) => (
+                  <div
+                    key={b.userId}
+                    className="rounded-lg border border-[var(--border)] p-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-sm">{b.fullName}</span>
+                      <span
+                        className={`text-sm font-bold ${
                           b.netBalancePaise > 0
                             ? "text-[#16A34A]"
                             : b.netBalancePaise < 0
@@ -942,11 +932,55 @@ export function GroupWorkspace({ groupId }: { groupId: string }) {
                         {b.netBalancePaise > 0
                           ? `+${formatCurrency(b.netBalancePaise)}`
                           : formatCurrency(b.netBalancePaise)}
-                      </td>
+                      </span>
+                    </div>
+                    <div className="mt-1 flex justify-between text-xs text-[var(--muted-foreground)]">
+                      <span>Paid: {formatCurrency(b.totalPaidPaise)}</span>
+                      <span>Share: {formatCurrency(b.totalSharePaise)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--muted-foreground)]">
+                      <th className="pb-2">Member</th>
+                      <th className="pb-2 text-right">Paid</th>
+                      <th className="pb-2 text-right">Share</th>
+                      <th className="pb-2 text-right">Net</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]">
+                    {balances.map((b) => (
+                      <tr key={b.userId}>
+                        <td className="py-2.5 font-medium">{b.fullName}</td>
+                        <td className="py-2.5 text-right">
+                          {formatCurrency(b.totalPaidPaise)}
+                        </td>
+                        <td className="py-2.5 text-right">
+                          {formatCurrency(b.totalSharePaise)}
+                        </td>
+                        <td
+                          className={`py-2.5 text-right font-semibold ${
+                            b.netBalancePaise > 0
+                              ? "text-[#16A34A]"
+                              : b.netBalancePaise < 0
+                              ? "text-[#DC2626]"
+                              : ""
+                          }`}
+                        >
+                          {b.netBalancePaise > 0
+                            ? `+${formatCurrency(b.netBalancePaise)}`
+                            : formatCurrency(b.netBalancePaise)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </CardContent>
           </Card>
         </div>
