@@ -54,6 +54,10 @@ import {
   upsertPersonalBudget,
   getPersonalFinancialSummary,
 } from "@/services/finance.service";
+import {
+  getOrGenerateSmartInsights,
+  updateInsightStatus,
+} from "@/services/insights.service";
 
 let replSet: MongoMemoryReplSet;
 let client: MongoClient;
@@ -444,5 +448,18 @@ describe("SplitMate End-to-End Acceptance Tests (Temporary Plans + Rent & Monthl
     // Zero-income division guard
     const zeroSummary = await getPersonalFinancialSummary(db, outsider.id ? new ObjectId(outsider.id) : devangOid, ym);
     expect(zeroSummary.savingsRatePercent).toBeNull();
+
+    // =====================================================
+    // MODULE 4: SMART INSIGHTS (CACHING, DEDUP & DISMISS)
+    // =====================================================
+    const insights1 = await getOrGenerateSmartInsights(db, amitOid, ym, true);
+    expect(insights1.snapshot.healthScore).toBeGreaterThan(0);
+    expect(insights1.recommendations.length).toBeGreaterThan(0);
+
+    // Dismiss one recommendation and re-run refresh -> dismissed one stays dismissed & no duplicates created!
+    const firstRecId = insights1.recommendations[0].id;
+    await updateInsightStatus(db, amitOid, firstRecId, "dismissed");
+    const insights2 = await getOrGenerateSmartInsights(db, amitOid, ym, true);
+    expect(insights2.recommendations.some((r) => r.id === firstRecId)).toBe(false);
   });
 });

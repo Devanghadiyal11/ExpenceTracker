@@ -5,6 +5,8 @@ import {
   type Db,
 } from "mongodb";
 import type {
+  AiAnalysisSnapshotDoc,
+  AiInsightDoc,
   AuditLogDoc,
   ExpenseCommentDoc,
   ExpenseDisputeDoc,
@@ -142,6 +144,8 @@ export interface SplitMateCollections {
   incomes: Collection<IncomeDoc>;
   personalExpenses: Collection<PersonalExpenseDoc>;
   personalBudgets: Collection<PersonalBudgetDoc>;
+  aiInsights: Collection<AiInsightDoc>;
+  aiAnalysisSnapshots: Collection<AiAnalysisSnapshotDoc>;
 }
 
 export function getCollections(db: Db): SplitMateCollections {
@@ -165,5 +169,9 @@ export function getCollections(db: Db): SplitMateCollections {
     incomes: db.collection<IncomeDoc>("incomes"),
     personalExpenses: db.collection<PersonalExpenseDoc>("personalExpenses"),
     personalBudgets: db.collection<PersonalBudgetDoc>("personalBudgets"),
+    aiInsights: db.collection<AiInsightDoc>("aiInsights"),
+    aiAnalysisSnapshots: db.collection<AiAnalysisSnapshotDoc>(
+      "aiAnalysisSnapshots"
+    ),
   };
 }

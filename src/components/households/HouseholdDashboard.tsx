@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -43,6 +44,7 @@ import {
   Repeat,
   Settings,
   Shield,
+  Sparkles,
   Trash2,
   UserMinus,
   UserPlus,
@@ -1205,6 +1207,27 @@ export function HouseholdDashboard({ groupId }: { groupId: string }) {
               </CardContent>
             </Card>
           </div>
+          {/* Compact Smart Insights Widget */}
+          <Card className="border-l-4 border-l-[#2563EB]">
+            <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Sparkles className="h-5 w-5 text-[#2563EB] shrink-0" />
+                <div className="text-sm">
+                  <p className="font-semibold">SplitMate Smart Insights</p>
+                  <p className="text-xs text-[var(--muted-foreground)]">
+                    View automated spending alerts, rent-to-income insights, and
+                    savings recommendations.
+                  </p>
+                </div>
+              </div>
+              <Link href="/insights">
+                <Button size="sm" variant="outline">
+                  Open Insights <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
+
           {/* Optional Voluntarily Shared Roommate Income */}
           {sharedIncomes.length > 0 && (
             <Card>

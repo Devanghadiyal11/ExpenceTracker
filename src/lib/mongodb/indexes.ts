@@ -124,4 +124,21 @@ export async function ensureIndexes(db: Db): Promise<void> {
       name: "uniq_budget_user_month_category",
     },
   ]);
+
+  // AI Smart Insights & Snapshots
+  await db.collection("aiInsights").createIndexes([
+    {
+      key: { userId: 1, month: 1, dedupeKey: 1 },
+      unique: true,
+      name: "uniq_insight_user_month_key",
+    },
+    { key: { userId: 1, month: 1, status: 1 }, name: "idx_insight_status" },
+  ]);
+  await db.collection("aiAnalysisSnapshots").createIndexes([
+    {
+      key: { userId: 1, month: 1 },
+      unique: true,
+      name: "uniq_snapshot_user_month",
+    },
+  ]);
 }

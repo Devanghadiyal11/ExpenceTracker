@@ -375,3 +375,57 @@ export interface PersonalBudgetDoc {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export type InsightCategory =
+  | "spending"
+  | "income"
+  | "savings"
+  | "budget"
+  | "alert"
+  | "prediction"
+  | "household";
+
+export type InsightPriority = "high" | "medium" | "low";
+export type InsightStatus = "new" | "viewed" | "applied" | "dismissed";
+
+export interface AiInsightDoc {
+  _id: ObjectId;
+  userId: ObjectId;
+  month: string; // YYYY-MM
+  dedupeKey: string;
+  category: InsightCategory;
+  title: string;
+  explanation: string;
+  supportingFigures: string[];
+  whyGenerated: string;
+  suggestedAction: string;
+  potentialImpactPaise?: number;
+  priority: InsightPriority;
+  status: InsightStatus;
+  source: "rule" | "ai";
+  generatedAt: Date;
+  updatedAt: Date;
+}
+
+export interface AiAnalysisSnapshotDoc {
+  _id: ObjectId;
+  userId: ObjectId;
+  month: string;
+  healthScore: number;
+  healthBreakdown: {
+    savingsScore: number;
+    budgetScore: number;
+    rentBurdenScore: number;
+    timelinessScore: number;
+  };
+  metrics: Record<string, unknown>;
+  predictions: {
+    insufficientHistory: boolean;
+    estimatedNextMonthExpensePaise: number;
+    upcomingRecurringPaise: number;
+    estimatedRemainingAfterCommitmentsPaise: number;
+    message: string;
+  };
+  isAiEnhanced: boolean;
+  generatedAt: Date;
+}
