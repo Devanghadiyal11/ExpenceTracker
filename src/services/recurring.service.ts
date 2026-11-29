@@ -3,6 +3,7 @@ import { getCollections, withTransaction } from "@/lib/mongodb/client";
 import { requireGroupMember, toObjectId } from "@/lib/permissions/access";
 import { rupeesToPaise } from "@/lib/utilities/money";
 import {
+  calculateEqualSplit,
   computeExpenseShares,
   validateAndNormalizePayers,
 } from "@/lib/calculations/split";
@@ -272,6 +273,22 @@ export async function processDueRecurringExpenses(): Promise<{
         { session }
       );
 
+      const members = await groupMembers
+        .find({ groupId: r.groupId, status: "active" }, { session })
+        .toArray();
+
+      // For equal-split recurring bills (e.g. Room Rent), dynamically split among all currently active members
+      const computedParticipants =
+        r.splitType === "equal" && members.length > 0
+          ? calculateEqualSplit(
+              r.amountPaise,
+              members.map((m) => m.userId.toHexString())
+            ).map((s) => ({
+              userId: new ObjectId(s.userId),
+              sharePaise: s.sharePaise,
+            }))
+          : r.participants;
+
       await expenses.insertOne(
         {
           _id: expenseId,
@@ -282,7 +299,7 @@ export async function processDueRecurringExpenses(): Promise<{
           totalAmountPaise: r.amountPaise,
           currency: r.currency,
           paidBy: r.paidBy,
-          participants: r.participants,
+          participants: computedParticipants,
           splitType: r.splitType,
           expenseDate: r.nextDueDate,
           dueDate: r.nextDueDate,
@@ -298,10 +315,6 @@ export async function processDueRecurringExpenses(): Promise<{
         },
         { session }
       );
-
-      const members = await groupMembers
-        .find({ groupId: r.groupId, status: "active" }, { session })
-        .toArray();
 
       await createNotificationsForUsers(
         db,

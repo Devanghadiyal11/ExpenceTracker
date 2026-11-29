@@ -31,10 +31,7 @@ import {
   getDirectFriendBalance,
 } from "@/services/balance.service";
 import { recordSettlement } from "@/services/settlement.service";
-import {
-  createRecurringExpense,
-  processDueRecurringExpenses,
-} from "@/services/recurring.service";
+import { processDueRecurringExpenses } from "@/services/recurring.service";
 import {
   createSecurityDeposit,
   recordDepositRefund,
@@ -259,24 +256,21 @@ describe("SplitMate End-to-End Acceptance Tests (Temporary Plans + Rent & Monthl
 
     await respondToGroupInvitation(db, household.id, amitOid, "accept");
 
-    // Recurring monthly rent
-    const pastDate = new Date(Date.now() - 60_000).toISOString();
-    await createRecurringExpense(devangOid, {
-      groupId: household.id,
-      title: "Room Rent",
-      category: "Room Rent",
-      amountRupees: 8000,
-      frequency: "monthly",
-      startDate: pastDate,
-      splitType: "equal",
-      paidBy: [{ userId: devang.id, amountRupees: 8000 }],
-      participants: [{ userId: devang.id }, { userId: amit.id }],
-    });
-
+    // Auto-created recurring monthly rent (from defaultRentRupees: 8000) splits equally among active roommates!
     const cron1 = await processDueRecurringExpenses();
     expect(cron1.processedCount).toBe(1);
     const cron2 = await processDueRecurringExpenses();
     expect(cron2.processedCount).toBe(0); // No duplicate recurring bills!
+
+    const householdExps = await listUserExpenses(db, devangOid, {
+      groupId: household.id,
+    });
+    const autoRent = householdExps.find((e) => e.title === "Room Rent");
+    expect(autoRent).toBeDefined();
+    expect(autoRent?.participants).toHaveLength(2);
+    expect(autoRent?.participants.every((p) => p.sharePaise === 400000)).toBe(
+      true
+    );
 
     // Add Electricity bill & record partial external bill payment
     const elecExp = await createExpense(devangOid, {

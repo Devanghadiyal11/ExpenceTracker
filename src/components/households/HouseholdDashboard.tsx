@@ -1763,11 +1763,33 @@ export function HouseholdDashboard({ groupId }: { groupId: string }) {
       {/* TAB 6: RECURRING EXPENSES */}
       {activeTab === "recurring" && (
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-wrap flex-row items-center justify-between gap-2">
             <CardTitle>Recurring Expenses</CardTitle>
-            <Button size="sm" onClick={() => setRecOpen(true)}>
-              <Repeat className="h-4 w-4" /> New Recurring Bill
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={async () => {
+                  const res = await fetch("/api/recurring/process", {
+                    method: "POST",
+                  });
+                  if (res.ok) {
+                    const d = await res.json();
+                    toast.success(
+                      d.processedCount > 0
+                        ? `Generated ${d.processedCount} due recurring bill(s)!`
+                        : "No due recurring bills right now."
+                    );
+                    loadAll();
+                  }
+                }}
+              >
+                Generate Due Bills
+              </Button>
+              <Button size="sm" onClick={() => setRecOpen(true)}>
+                <Repeat className="h-4 w-4" /> New Recurring Bill
+              </Button>
+            </div>
           </CardHeader>
           <CardContent>
             {recurring.length === 0 ? (

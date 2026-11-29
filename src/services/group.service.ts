@@ -28,7 +28,7 @@ export async function createGroup(
   }
 ) {
   return withTransaction(async (session, db) => {
-    const { groups, groupMembers, users } = getCollections(db);
+    const { groups, groupMembers, users, recurringExpenses } = getCollections(db);
     const groupId = new ObjectId();
     const now = new Date();
     const moduleType: GroupModuleType = input.moduleType || "TEMPORARY";
@@ -120,6 +120,40 @@ export async function createGroup(
     await groupMembers.insertMany([creatorMemberDoc, ...invitedMemberDocs], {
       session,
     });
+
+    // Auto-create Monthly Room Rent recurring template when defaultRentPaise is provided
+    if (moduleType === "MONTHLY" && defaultRentPaise && defaultRentPaise > 0) {
+      const startDay = input.monthlyStartDay || 1;
+      const startDate = new Date(
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), startDay)
+      );
+      await recurringExpenses.insertOne(
+        {
+          _id: new ObjectId(),
+          groupId,
+          title: "Room Rent",
+          description: "Auto-created monthly room rent (splits equally among active roommates)",
+          category: "Room Rent",
+          amountPaise: defaultRentPaise,
+          currency: groupDoc.currency,
+          frequency: "monthly",
+          paidBy: [{ userId: creatorId, amountPaise: defaultRentPaise }],
+          participants: [{ userId: creatorId, sharePaise: defaultRentPaise }],
+          splitType: "equal",
+          startDate,
+          nextDueDate: startDate,
+          dueDayOfMonth: startDay,
+          reminderDaysBefore: 3,
+          requireReview: false,
+          isActive: true,
+          isCancelled: false,
+          createdBy: creatorId,
+          createdAt: now,
+          updatedAt: now,
+        },
+        { session }
+      );
+    }
 
     if (validInvitedUsers.length > 0) {
       await createNotificationsForUsers(
