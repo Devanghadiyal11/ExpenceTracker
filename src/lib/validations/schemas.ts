@@ -169,3 +169,31 @@ export const recurringExpenseSchema = z.object({
     )
     .min(1),
 });
+
+export const incomeSchema = z.object({
+  sourceName: z.string().trim().min(1, "Income source is required").max(120),
+  category: z.enum(["salary", "part_time", "freelance", "business", "other"]),
+  amountRupees: z.union([z.number().positive(), z.string().min(1)]),
+  frequency: z.enum(["monthly", "weekly", "yearly", "one_time"]).default("monthly"),
+  status: z.enum(["expected", "received", "cancelled"]).default("expected"),
+  expectedDate: z.string().min(1, "Expected date is required"),
+  receivedDate: z.string().optional().nullable(),
+  description: z.string().trim().max(500).optional(),
+  visibility: z.enum(["private", "shared"]).default("private"),
+  sharedWithGroupIds: z.array(z.string()).optional().default([]),
+});
+
+export const personalExpenseSchema = z.object({
+  title: z.string().trim().min(1, "Title is required").max(150),
+  category: z.string().trim().min(1, "Category is required").max(60),
+  amountRupees: z.union([z.number().positive(), z.string().min(1)]),
+  expenseDate: z.string().min(1),
+  isCommitment: z.boolean().optional().default(false),
+  notes: z.string().trim().max(500).optional(),
+});
+
+export const personalBudgetSchema = z.object({
+  month: z.string().regex(/^\d{4}-\d{2}$/, "Month must be YYYY-MM"),
+  category: z.string().trim().min(1).max(60),
+  limitRupees: z.union([z.number().positive(), z.string().min(1)]),
+});

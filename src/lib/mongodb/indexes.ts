@@ -108,4 +108,20 @@ export async function ensureIndexes(db: Db): Promise<void> {
     { key: { entityType: 1, entityId: 1, createdAt: -1 }, name: "idx_audit_entity" },
     { key: { actorId: 1, createdAt: -1 }, name: "idx_audit_actor" },
   ]);
+
+  // Personal Finance: Incomes, Personal Expenses, Budgets
+  await db.collection("incomes").createIndexes([
+    { key: { userId: 1, effectiveMonth: -1 }, name: "idx_income_user_month" },
+    { key: { sharedWithGroupIds: 1, visibility: 1 }, name: "idx_income_shared_groups" },
+  ]);
+  await db.collection("personalExpenses").createIndexes([
+    { key: { userId: 1, expenseDate: -1 }, name: "idx_personal_exp_user_date" },
+  ]);
+  await db.collection("personalBudgets").createIndexes([
+    {
+      key: { userId: 1, month: 1, category: 1 },
+      unique: true,
+      name: "uniq_budget_user_month_category",
+    },
+  ]);
 }

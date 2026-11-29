@@ -12,7 +12,10 @@ import type {
   FriendshipDoc,
   GroupDoc,
   GroupMemberDoc,
+  IncomeDoc,
   NotificationDoc,
+  PersonalBudgetDoc,
+  PersonalExpenseDoc,
   RecurringExpenseDoc,
   RecurringExpenseOccurrenceDoc,
   SecurityDepositDoc,
@@ -136,6 +139,9 @@ export interface SplitMateCollections {
   expenseDisputes: Collection<ExpenseDisputeDoc>;
   notifications: Collection<NotificationDoc>;
   auditLogs: Collection<AuditLogDoc>;
+  incomes: Collection<IncomeDoc>;
+  personalExpenses: Collection<PersonalExpenseDoc>;
+  personalBudgets: Collection<PersonalBudgetDoc>;
 }
 
 export function getCollections(db: Db): SplitMateCollections {
@@ -156,5 +162,8 @@ export function getCollections(db: Db): SplitMateCollections {
     expenseDisputes: db.collection<ExpenseDisputeDoc>("expenseDisputes"),
     notifications: db.collection<NotificationDoc>("notifications"),
     auditLogs: db.collection<AuditLogDoc>("auditLogs"),
+    incomes: db.collection<IncomeDoc>("incomes"),
+    personalExpenses: db.collection<PersonalExpenseDoc>("personalExpenses"),
+    personalBudgets: db.collection<PersonalBudgetDoc>("personalBudgets"),
   };
 }

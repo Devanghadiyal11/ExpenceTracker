@@ -322,3 +322,56 @@ export interface SettlementInstruction {
   toUserName?: string;
   amountPaise: number;
 }
+
+export type IncomeCategory =
+  | "salary"
+  | "part_time"
+  | "freelance"
+  | "business"
+  | "other";
+
+export type IncomeFrequency = "monthly" | "weekly" | "yearly" | "one_time";
+export type IncomeStatus = "expected" | "received" | "cancelled";
+export type IncomeVisibility = "private" | "shared";
+
+export interface IncomeDoc {
+  _id: ObjectId;
+  userId: ObjectId;
+  sourceName: string;
+  category: IncomeCategory;
+  amountPaise: number;
+  currency: string;
+  frequency: IncomeFrequency;
+  status: IncomeStatus;
+  expectedDate: Date;
+  receivedDate?: Date;
+  effectiveMonth: string; // YYYY-MM
+  description?: string;
+  visibility: IncomeVisibility;
+  sharedWithGroupIds?: ObjectId[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface PersonalExpenseDoc {
+  _id: ObjectId;
+  userId: ObjectId;
+  title: string;
+  category: string;
+  amountPaise: number;
+  expenseDate: Date;
+  isCommitment: boolean;
+  notes?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface PersonalBudgetDoc {
+  _id: ObjectId;
+  userId: ObjectId;
+  month: string; // YYYY-MM
+  category: string;
+  limitPaise: number;
+  createdAt: Date;
+  updatedAt: Date;
+}

@@ -232,6 +232,9 @@ export function HouseholdDashboard({ groupId }: { groupId: string }) {
   const [deposits, setDeposits] = useState<DepositItem[]>([]);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [disputes, setDisputes] = useState<DisputeItem[]>([]);
+  const [sharedIncomes, setSharedIncomes] = useState<
+    { userId: string; fullName: string; totalSharedIncomePaise: number }[]
+  >([]);
   const [friends, setFriends] = useState<
     { userId: string; friendId: string; fullName: string }[]
   >([]);
@@ -309,6 +312,7 @@ export function HouseholdDashboard({ groupId }: { groupId: string }) {
         depRes,
         frRes,
         actRes,
+        shIncRes,
       ] = await Promise.all([
         fetch("/api/auth/me"),
         fetch(`/api/groups/${groupId}`),
@@ -319,6 +323,7 @@ export function HouseholdDashboard({ groupId }: { groupId: string }) {
         fetch(`/api/deposits?groupId=${groupId}`),
         fetch("/api/friends"),
         fetch(`/api/groups/${groupId}/activity`),
+        fetch(`/api/groups/${groupId}/shared-income?month=${selectedMonth}`),
       ]);
 
       if (meRes.ok) {
@@ -365,6 +370,10 @@ export function HouseholdDashboard({ groupId }: { groupId: string }) {
         const aData = await actRes.json();
         setActivity(aData.activity || []);
         setDisputes(aData.disputes || []);
+      }
+      if (shIncRes.ok) {
+        const siData = await shIncRes.json();
+        setSharedIncomes(siData.sharedIncomes || []);
       }
     } finally {
       setLoading(false);
@@ -1248,6 +1257,41 @@ export function HouseholdDashboard({ groupId }: { groupId: string }) {
               </CardContent>
             </Card>
           </div>
+          {/* Optional Voluntarily Shared Roommate Income */}
+          {sharedIncomes.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  Voluntarily Shared Income ({formatMonthLabel(selectedMonth)})
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                {sharedIncomes.map((si) => {
+                  const shareAmt = memberMonthShareMap.get(si.userId) ?? 0;
+                  const pct =
+                    si.totalSharedIncomePaise > 0
+                      ? ((shareAmt / si.totalSharedIncomePaise) * 100).toFixed(1)
+                      : "0.0";
+                  return (
+                    <div
+                      key={si.userId}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border)] p-3"
+                    >
+                      <div>
+                        <p className="font-semibold">{si.fullName}</p>
+                        <p className="text-xs text-[var(--muted-foreground)]">
+                          Household share is {pct}% of shared income
+                        </p>
+                      </div>
+                      <span className="font-bold text-[#16A34A]">
+                        {formatCurrency(si.totalSharedIncomePaise)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </CardContent>
+            </Card>
+          )}
         </div>
       )}
 

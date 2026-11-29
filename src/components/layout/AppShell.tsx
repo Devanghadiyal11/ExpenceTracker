@@ -18,6 +18,7 @@ import {
   Search,
   Settings,
   UserPlus,
+  Wallet,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -28,6 +29,7 @@ const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/plans", label: "Temporary Plans", icon: Plane },
   { href: "/households", label: "Rent & Monthly", icon: Home },
+  { href: "/finance", label: "Personal Finance", icon: Wallet },
   { href: "/expenses", label: "Expenses", icon: Receipt },
   { href: "/balances", label: "Balances", icon: Scale },
   { href: "/friends", label: "Friends", icon: UserPlus },

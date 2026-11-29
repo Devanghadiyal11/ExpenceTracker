@@ -45,6 +45,15 @@ import {
   raiseExpenseDispute,
   resolveExpenseDispute,
 } from "@/services/transparency.service";
+import {
+  createIncome,
+  updateIncome,
+  listUserIncomes,
+  getSharedHouseholdIncomes,
+  createPersonalExpense,
+  upsertPersonalBudget,
+  getPersonalFinancialSummary,
+} from "@/services/finance.service";
 
 let replSet: MongoMemoryReplSet;
 let client: MongoClient;
@@ -346,5 +355,94 @@ describe("SplitMate End-to-End Acceptance Tests (Temporary Plans + Rent & Monthl
     });
     const directBal = await getDirectFriendBalance(db, devangOid, amit.id);
     expect(directBal.myNetBalancePaise).toBe(20000);
+
+    // =====================================================
+    // MODULE 3: INCOME, PRIVACY, BUDGETS & PERSONAL FINANCE
+    // =====================================================
+    const ym = new Date().toISOString().slice(0, 7);
+    const todayIso = new Date().toISOString().slice(0, 10);
+
+    // Private salary (must NEVER be exposed to household members)
+    const salaryRec = await createIncome(db, amitOid, {
+      sourceName: "Software Salary",
+      category: "salary",
+      amountRupees: 50000,
+      frequency: "monthly",
+      status: "received",
+      expectedDate: todayIso,
+      receivedDate: todayIso,
+      visibility: "private",
+    });
+
+    // Re-add Amit as active before sharing income with household
+    await db.collection("groupMembers").updateOne(
+      { groupId: new ObjectId(household.id), userId: amitOid },
+      { $set: { status: "active" } }
+    );
+
+    // Shared freelance income (explicitly shared with household)
+    await createIncome(db, amitOid, {
+      sourceName: "Freelance Bonus",
+      category: "freelance",
+      amountRupees: 10000,
+      frequency: "one_time",
+      status: "received",
+      expectedDate: todayIso,
+      receivedDate: todayIso,
+      visibility: "shared",
+      sharedWithGroupIds: [household.id],
+    });
+
+    const sharedInHousehold = await getSharedHouseholdIncomes(
+      db,
+      household.id,
+      devang.id,
+      ym
+    );
+    expect(sharedInHousehold).toHaveLength(1);
+    // Devang (group admin) sees ONLY Amit's 10,000 shared freelance income, NEVER his 50,000 private salary!
+    expect(sharedInHousehold[0].totalSharedIncomePaise).toBe(1000000);
+
+    // Historical salary preservation: updating salary for a future month keeps original record intact
+    await updateIncome(db, amitOid, salaryRec.id, {
+      amountRupees: 60000,
+      expectedDate: "2027-01-05",
+      preserveHistory: true,
+    });
+    const amitAllIncomes = await listUserIncomes(db, amitOid);
+    expect(amitAllIncomes.some((i) => i.amountPaise === 5000000)).toBe(true);
+    expect(amitAllIncomes.some((i) => i.amountPaise === 6000000)).toBe(true);
+
+    // Personal expense + commitment + budget warning
+    await createPersonalExpense(db, amitOid, {
+      title: "Personal Shopping",
+      category: "Personal",
+      amountRupees: 3000,
+      expenseDate: todayIso,
+      isCommitment: false,
+    });
+    await createPersonalExpense(db, amitOid, {
+      title: "Mutual Fund SIP",
+      category: "Investment",
+      amountRupees: 5000,
+      expenseDate: todayIso,
+      isCommitment: true,
+    });
+    await upsertPersonalBudget(db, amitOid, {
+      month: ym,
+      category: "Personal",
+      limitRupees: 2000,
+    });
+
+    const amitSummary = await getPersonalFinancialSummary(db, amitOid, ym);
+    expect(amitSummary.receivedIncomePaise).toBe(6000000); // 50k + 10k
+    expect(amitSummary.personalExpensePaise).toBe(300000);
+    expect(amitSummary.commitmentsPaise).toBe(500000);
+    expect(amitSummary.budgets[0].exceeded).toBe(true);
+    expect(amitSummary.savingsRatePercent).not.toBeNull();
+
+    // Zero-income division guard
+    const zeroSummary = await getPersonalFinancialSummary(db, outsider.id ? new ObjectId(outsider.id) : devangOid, ym);
+    expect(zeroSummary.savingsRatePercent).toBeNull();
   });
 });
