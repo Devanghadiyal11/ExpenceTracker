@@ -39,6 +39,20 @@ export function handleApiError(error: unknown): NextResponse {
     if (isClientError) {
       return NextResponse.json({ error: msg }, { status: 400 });
     }
+    if (
+      msg.includes("MONGODB_URI") ||
+      error.name === "MongoServerSelectionError" ||
+      error.name === "MongoNetworkTimeoutError"
+    ) {
+      console.error("[Database Connection Error]", error);
+      return NextResponse.json(
+        {
+          error:
+            "Database connection failed. Verify MONGODB_URI in Vercel Environment Variables and allow 0.0.0.0/0 in MongoDB Atlas Network Access.",
+        },
+        { status: 503 }
+      );
+    }
     console.error("[API Error]", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

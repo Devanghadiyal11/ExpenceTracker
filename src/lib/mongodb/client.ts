@@ -63,10 +63,13 @@ export async function getMongoClient(): Promise<MongoClient> {
   if (!global._mongoClientPromise) {
     const client = new MongoClient(getMongoUri(), {
       maxPoolSize: 10,
-      minPoolSize: 1,
-      serverSelectionTimeoutMS: 10000,
+      minPoolSize: 0,
+      serverSelectionTimeoutMS: 8000,
     });
-    global._mongoClientPromise = client.connect();
+    global._mongoClientPromise = client.connect().catch((err) => {
+      global._mongoClientPromise = undefined;
+      throw err;
+    });
   }
 
   return global._mongoClientPromise;
@@ -85,7 +88,11 @@ export async function getDb(): Promise<Db> {
   const db = client.db(getDbName());
 
   if (!global._mongoIndexesInitialized) {
-    await ensureIndexes(db);
+    try {
+      await ensureIndexes(db);
+    } catch (err) {
+      console.warn("[MongoDB] Index initialization warning:", err);
+    }
     global._mongoIndexesInitialized = true;
   }
 
